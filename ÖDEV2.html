@@ -1,0 +1,707 @@
+<!DOCTYPE html>
+<html lang="tr">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>DTMF Studio | Dashboard</title>
+    <style>
+        :root {
+            --bg-color: #f0f2f5;
+            --card-bg: #ffffff;
+            --primary: #4361ee;
+            --primary-hover: #3a53d0;
+            --secondary: #e0e7ff;
+            --success: #10b981; /* Yeşil - Başarı için */
+            --warning: #f59e0b; /* Turuncu - Hata için */
+            --text-main: #111827;
+            --text-muted: #6b7280;
+            --border-color: #e5e7eb;
+            --shadow-sm: 0 1px 2px rgba(0, 0, 0, 0.05);
+            --shadow-md: 0 4px 6px -1px rgba(0, 0, 0, 0.1), 0 2px 4px -1px rgba(0, 0, 0, 0.06);
+            --radius-lg: 16px;
+            --radius-md: 10px;
+        }
+
+        body {
+            background-color: var(--bg-color);
+            color: var(--text-main);
+            font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+            margin: 0;
+            padding: 30px 20px;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+        }
+
+        /* Başlık */
+        .header {
+            width: 100%;
+            max-width: 1200px;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            margin-bottom: 30px;
+        }
+        .header h1 {
+            font-size: 24px;
+            font-weight: 800;
+            margin: 0;
+            letter-spacing: -0.5px;
+            color: var(--primary);
+            display: flex;
+            align-items: center;
+            gap: 10px;
+        }
+        .header h1::before {
+            content: '';
+            display: block;
+            width: 12px;
+            height: 12px;
+            background-color: var(--primary);
+            border-radius: 50%;
+        }
+        .header .badge {
+            background-color: #ffffff;
+            border: 1px solid var(--border-color);
+            padding: 6px 16px;
+            border-radius: 20px;
+            font-size: 13px;
+            font-weight: 600;
+            color: var(--text-muted);
+            box-shadow: var(--shadow-sm);
+        }
+
+        /* Dashboard Grid Yapısı */
+        .dashboard {
+            display: grid;
+            grid-template-columns: 380px 1fr;
+            gap: 25px;
+            width: 100%;
+            max-width: 1200px;
+        }
+
+        @media (max-width: 900px) {
+            .dashboard { grid-template-columns: 1fr; }
+        }
+
+        /* Kart Stilleri */
+        .card {
+            background: var(--card-bg);
+            border: 1px solid var(--border-color);
+            border-radius: var(--radius-lg);
+            padding: 24px;
+            box-shadow: var(--shadow-md);
+            display: flex;
+            flex-direction: column;
+            gap: 15px;
+        }
+        .card-title {
+            font-size: 15px;
+            font-weight: 700;
+            color: var(--text-main);
+            margin: 0 0 5px 0;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+        }
+        .card-title span {
+            font-size: 12px;
+            font-weight: 500;
+            color: var(--text-muted);
+            background: var(--bg-color);
+            padding: 3px 8px;
+            border-radius: 10px;
+        }
+
+        /* Sol Sütun */
+        .left-col { display: flex; flex-direction: column; gap: 25px; }
+
+        textarea {
+            width: 100%;
+            background-color: var(--bg-color);
+            border: 1px solid var(--border-color);
+            color: var(--text-main);
+            padding: 16px;
+            border-radius: var(--radius-md);
+            font-size: 15px;
+            resize: none;
+            box-sizing: border-box;
+            outline: none;
+            font-family: inherit;
+            transition: all 0.2s;
+        }
+        textarea:focus {
+            background-color: #ffffff;
+            border-color: var(--primary);
+            box-shadow: 0 0 0 3px var(--secondary);
+        }
+
+        .btn-primary {
+            background-color: var(--primary);
+            color: #ffffff;
+            border: none;
+            padding: 14px;
+            font-size: 15px;
+            font-weight: 600;
+            border-radius: var(--radius-md);
+            cursor: pointer;
+            transition: all 0.2s;
+            width: 100%;
+            box-shadow: 0 4px 6px rgba(67, 97, 238, 0.2);
+        }
+        .btn-primary:hover { background-color: var(--primary-hover); transform: translateY(-1px); }
+
+        .audio-controls { display: flex; align-items: center; gap: 10px; margin-top: 5px; }
+        audio { flex: 1; height: 36px; outline: none; }
+        .btn-download {
+            background-color: #ffffff; color: var(--primary); border: 1px solid var(--border-color);
+            padding: 0 15px; height: 36px; border-radius: 8px; font-size: 13px; font-weight: 600;
+            text-decoration: none; display: inline-flex; align-items: center; justify-content: center;
+            pointer-events: none; opacity: 0.5; transition: 0.2s;
+        }
+        .btn-download.active { pointer-events: auto; opacity: 1; border-color: var(--primary); }
+        .btn-download.active:hover { background-color: var(--secondary); }
+
+        .char-grid { display: flex; flex-wrap: wrap; gap: 8px; }
+        .char-box {
+            background-color: var(--bg-color); border: 1px solid var(--border-color);
+            color: var(--primary); width: 36px; height: 36px; display: flex;
+            align-items: center; justify-content: center; border-radius: 8px;
+            font-family: ui-monospace, monospace; font-size: 16px; font-weight: 700;
+        }
+
+        /* Çözümleme ve Başarı Oranı */
+        .decode-header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            margin-bottom: 5px;
+        }
+        .accuracy-badge {
+            background-color: var(--bg-color);
+            border: 1px solid var(--border-color);
+            padding: 4px 10px;
+            border-radius: 12px;
+            font-size: 12px;
+            font-weight: 700;
+            color: var(--text-muted);
+            transition: all 0.3s;
+        }
+        .digital-result {
+            background-color: var(--bg-color);
+            border: 2px dashed var(--border-color);
+            padding: 20px;
+            border-radius: var(--radius-md);
+            font-size: 24px;
+            font-weight: 800;
+            color: var(--primary);
+            letter-spacing: 4px;
+            text-align: center;
+            min-height: 30px;
+            word-break: break-all;
+            transition: border-color 0.3s;
+        }
+
+        /* Sağ Sütun (Grafikler) */
+        .right-col { display: flex; flex-direction: column; gap: 25px; }
+        .chart-wrapper {
+            position: relative;
+            width: 100%;
+            height: 160px;
+            background: #ffffff;
+            border: 1px solid var(--border-color);
+            border-radius: var(--radius-md);
+            padding: 10px 15px 25px 45px; /* Eksen etiketlerine yer açıldı */
+            box-sizing: border-box;
+        }
+        canvas { width: 100%; height: 100%; display: block; }
+
+        .axis-label {
+            position: absolute;
+            font-size: 11px;
+            font-weight: 600;
+            color: var(--text-muted);
+            letter-spacing: 0.5px;
+        }
+        .y-axis {
+            left: -35px; /* Y ekseni daha sola alındı */
+            top: 50%;
+            transform: translateY(-50%) rotate(-90deg);
+            white-space: nowrap;
+        }
+        .x-axis {
+            bottom: 4px;
+            left: 50%;
+            transform: translateX(-50%);
+        }
+    </style>
+</head>
+<body>
+
+    <div class="header">
+        <h1>DTMF Studio</h1>
+        <div class="badge">Sinyal Analiz Paneli</div>
+    </div>
+
+    <div class="dashboard">
+
+        <div class="left-col">
+
+            <div class="card">
+                <h2 class="card-title">1. Sinyal Sentezleme <span>Girdi</span></h2>
+                <textarea id="inputText" rows="2" placeholder="Sese dönüştürmek istediğiniz metni yazın..."></textarea>
+                <button class="btn-primary" onclick="processAll()">SENTEZLE VE ANALİZ ET</button>
+                <div class="audio-controls">
+                    <audio id="audioPlayer" controls></audio>
+                    <a id="downloadLink" class="btn-download" href="#">.WAV İndir</a>
+                </div>
+            </div>
+
+            <div class="card">
+                <h2 class="card-title">Kodlanan Karakterler <span>Harita</span></h2>
+                <div class="char-grid" id="charMapPanel">
+                    <div style="font-size: 13px; color: var(--text-muted);">Sinyal bekleniyor...</div>
+                </div>
+            </div>
+
+            <div class="card">
+                <h2 class="card-title">2. Sinyal Çözümleme <span>Çıktı</span></h2>
+                <div class="decode-header">
+                    <span style="font-size: 12px; color: var(--text-muted);">Çözümlenen Metin:</span>
+                    <div class="accuracy-badge" id="accuracyBadge">Başarı: -</div>
+                </div>
+                <div class="digital-result" id="decodedText">-</div>
+            </div>
+
+        </div>
+
+        <div class="right-col">
+
+            <div class="card">
+                <h2 class="card-title">Zaman Düzlemi <span>Dalga Formu</span></h2>
+                <div class="chart-wrapper">
+                    <span class="axis-label y-axis">Normalize Genlik</span>
+                    <canvas id="timeCanvas"></canvas>
+                    <span class="axis-label x-axis">Zaman (saniye)</span>
+                </div>
+            </div>
+
+            <div class="card">
+                <h2 class="card-title">Frekans Spektrumu <span>FFT</span></h2>
+                <div class="chart-wrapper">
+                    <span class="axis-label y-axis">Genlik</span>
+                    <canvas id="freqCanvas"></canvas>
+                    <span class="axis-label x-axis">Frekans (Hz)</span>
+                </div>
+            </div>
+
+            <div class="card">
+                <h2 class="card-title">Goertzel Enerji Analizi <span>Filtre</span></h2>
+                <div class="chart-wrapper">
+                    <span class="axis-label y-axis">Goertzel Enerjisi</span>
+                    <canvas id="goertzelCanvas"></canvas>
+                    <span class="axis-label x-axis">Hedef Frekanslar (Hz)</span>
+                </div>
+            </div>
+
+        </div>
+
+    </div>
+
+    <script>
+        const FS = 44100;
+        const DURATION = 0.04;
+        const GAP = 0.05;
+        const lowFreqs = [800, 870, 950, 1100, 1250];
+        const highFreqs = [1400, 1634, 1789, 1897, 2000, 2156];
+        const chars = "ABCÇDEFGĞHIİJKLMNOÖPRSŞTUÜVYZ ";
+
+        const freqMap = {};
+        let idx = 0;
+        for (let fl of lowFreqs) {
+            for (let fh of highFreqs) {
+                if (idx < chars.length) {
+                    freqMap[chars[idx]] = [fl, fh];
+                    idx++;
+                }
+            }
+        }
+
+        let audioCtx = new (window.AudioContext || window.webkitAudioContext)();
+        let currentSignal = null;
+        let expectedTextGlobal = ""; // Başarı oranını hesaplamak için
+
+        const PRIMARY_COLOR = '#4361ee';
+        const GRID_COLOR = '#e5e7eb';
+        const TEXT_COLOR = '#6b7280';
+        const SUCCESS_COLOR = '#10b981';
+        const WARNING_COLOR = '#f59e0b';
+
+        function getHammingWindow(N) {
+            let window = new Float32Array(N);
+            for (let i = 0; i < N; i++) window[i] = 0.54 - 0.46 * Math.cos((2 * Math.PI * i) / (N - 1));
+            return window;
+        }
+
+        function goertzel(samples, targetFreq) {
+            let sPrev = 0, sPrev2 = 0;
+            let normalizedFreq = targetFreq / FS;
+            let coeff = 2 * Math.cos(2 * Math.PI * normalizedFreq);
+            for (let i = 0; i < samples.length; i++) {
+                let s = samples[i] + coeff * sPrev - sPrev2;
+                sPrev2 = sPrev;
+                sPrev = s;
+            }
+            return sPrev2 * sPrev2 + sPrev * sPrev - coeff * sPrev * sPrev2;
+        }
+
+        function processAll() {
+            let text = document.getElementById('inputText').value.toUpperCase();
+            let cleanText = "";
+            for(let i=0; i<text.length; i++) {
+                if(freqMap[text[i]]) cleanText += text[i];
+            }
+            if (!cleanText) return alert("Sistemde tanımlı geçerli harfler içeren bir metin girin!");
+
+            expectedTextGlobal = cleanText; // Global olarak kaydet
+
+            // Karakter Haritası
+            let charMapHtml = "";
+            for(let i=0; i<cleanText.length; i++) {
+                let displayChar = cleanText[i] === ' ' ? '␣' : cleanText[i];
+                charMapHtml += `<div class="char-box">${displayChar}</div>`;
+            }
+            document.getElementById('charMapPanel').innerHTML = charMapHtml;
+
+            // Sinyal Üretimi
+            const charSamples = Math.floor(FS * DURATION);
+            const gapSamples = Math.floor(FS * GAP);
+            currentSignal = new Float32Array(cleanText.length * (charSamples + gapSamples));
+
+            let offset = 0;
+            const windowData = getHammingWindow(charSamples);
+
+            for (let i = 0; i < cleanText.length; i++) {
+                let f1 = freqMap[cleanText[i]][0];
+                let f2 = freqMap[cleanText[i]][1];
+                for (let j = 0; j < charSamples; j++) {
+                    let val = Math.sin(2 * Math.PI * f1 * (j/FS)) + Math.sin(2 * Math.PI * f2 * (j/FS));
+                    currentSignal[offset + j] = val * windowData[j] * 0.5;
+                }
+                offset += charSamples + gapSamples;
+            }
+
+            // Oynatıcı ve İndirme
+            let buffer = audioCtx.createBuffer(1, currentSignal.length, FS);
+            buffer.getChannelData(0).set(currentSignal);
+            setupWavDownload(currentSignal);
+
+            // Çizimler ve Analiz
+            drawTimeGraph(currentSignal);
+            drawFreqGraph(currentSignal.slice(0, charSamples));
+            runDecoding();
+        }
+
+        function drawTimeGraph(signal) {
+            const canvas = document.getElementById('timeCanvas');
+            const ctx = canvas.getContext('2d');
+            canvas.width = canvas.offsetWidth;
+            canvas.height = canvas.offsetHeight;
+            ctx.clearRect(0, 0, canvas.width, canvas.height);
+
+            // Yatay Izgara (Genlik ekseni için)
+            ctx.strokeStyle = GRID_COLOR; ctx.lineWidth = 1;
+            ctx.beginPath(); ctx.moveTo(0, canvas.height/4); ctx.lineTo(canvas.width, canvas.height/4); ctx.stroke();
+            ctx.beginPath(); ctx.moveTo(0, canvas.height/2); ctx.lineTo(canvas.width, canvas.height/2); ctx.stroke();
+            ctx.beginPath(); ctx.moveTo(0, 3*canvas.height/4); ctx.lineTo(canvas.width, 3*canvas.height/4); ctx.stroke();
+
+            // Zaman Saniye Çizgileri ve Yazıları
+            let totalSeconds = signal.length / FS;
+            let timeLabels = 5;
+            for(let i=0; i<=timeLabels; i++) {
+                let x = (i / timeLabels) * canvas.width;
+                let sec = ((i / timeLabels) * totalSeconds).toFixed(2);
+
+                ctx.beginPath(); ctx.moveTo(x, 0); ctx.lineTo(x, canvas.height); ctx.stroke();
+
+                // Zaman değerini yazdır (örn: 0.10s)
+                if(i < timeLabels) { // En son yazı taşmasın diye
+                    ctx.fillStyle = TEXT_COLOR; ctx.font = '9px Arial';
+                    ctx.fillText(sec + "s", x + 3, canvas.height - 3);
+                }
+            }
+
+            ctx.beginPath();
+            ctx.strokeStyle = PRIMARY_COLOR;
+            ctx.lineWidth = 1.5;
+
+            let step = Math.ceil(signal.length / canvas.width);
+            for(let i=0; i<canvas.width; i++) {
+                let dataIdx = i * step;
+                if(dataIdx >= signal.length) break;
+
+                let min = 0, max = 0;
+                for(let j=0; j<step; j++) {
+                    if(dataIdx+j < signal.length) {
+                        let val = signal[dataIdx+j];
+                        if(val < min) min = val;
+                        if(val > max) max = val;
+                    }
+                }
+
+                let yMin = (0.5 - min*0.8) * canvas.height;
+                let yMax = (0.5 - max*0.8) * canvas.height;
+                ctx.moveTo(i, yMin); ctx.lineTo(i, yMax);
+            }
+            ctx.stroke();
+        }
+
+        function drawFreqGraph(chunk) {
+            const canvas = document.getElementById('freqCanvas');
+            const ctx = canvas.getContext('2d');
+            canvas.width = canvas.offsetWidth;
+            canvas.height = canvas.offsetHeight;
+            ctx.clearRect(0, 0, canvas.width, canvas.height);
+
+            // Izgara ve X Ekseni Etiketleri
+            ctx.strokeStyle = GRID_COLOR; ctx.lineWidth = 1;
+            let labels = [0, 500, 1000, 1500, 2000, 2500, 3000, 3500, 4000];
+            for(let i=0; i<labels.length; i++) {
+                let x = (labels[i] / 4000) * canvas.width;
+                ctx.beginPath(); ctx.moveTo(x, 0); ctx.lineTo(x, canvas.height); ctx.stroke();
+
+                // Etiketlerin kenarlardan taşmasını engellemek için hizalama ayarı
+                ctx.fillStyle = TEXT_COLOR; ctx.font = '9px Arial';
+                ctx.textAlign = 'center';
+                if(i === 0) ctx.textAlign = 'left';
+                if(i === labels.length - 1) ctx.textAlign = 'right';
+                ctx.fillText(labels[i], x, canvas.height - 3);
+            }
+
+            // Grafik Gradyanı
+            let gradient = ctx.createLinearGradient(0, 0, 0, canvas.height);
+            gradient.addColorStop(0, 'rgba(67, 97, 238, 0.3)');
+            gradient.addColorStop(1, 'rgba(67, 97, 238, 0.0)');
+
+            ctx.beginPath(); ctx.strokeStyle = PRIMARY_COLOR; ctx.lineWidth = 1.5;
+
+            let maxF = 4000, minF = 0, step = 10, maxP = 0, plotData = [];
+            for(let f=minF; f<=maxF; f+=step) {
+                let p = goertzel(chunk, f);
+                plotData.push({f:f, p:p});
+                if(p > maxP) maxP = p;
+            }
+
+            ctx.moveTo(0, canvas.height);
+
+            // DTMF tepe noktalarını (Peak) yakalamak için objeler
+            let peakLow = { f: 0, p: 0, x: 0, y: 0 };
+            let peakHigh = { f: 0, p: 0, x: 0, y: 0 };
+
+            for(let i=0; i<plotData.length; i++) {
+                let x = (plotData[i].f / maxF) * canvas.width;
+                let y = canvas.height - ((plotData[i].p / maxP) * canvas.height * 0.9);
+                ctx.lineTo(x, y);
+
+                // 1350 Hz altı ve üstü olarak iki tepe noktasını bul (%20 eşik değeri ile)
+                if (plotData[i].p > maxP * 0.2) {
+                    if (plotData[i].f < 1350 && plotData[i].p > peakLow.p) {
+                        peakLow = { f: plotData[i].f, p: plotData[i].p, x: x, y: y };
+                    }
+                    if (plotData[i].f >= 1350 && plotData[i].p > peakHigh.p) {
+                        peakHigh = { f: plotData[i].f, p: plotData[i].p, x: x, y: y };
+                    }
+                }
+            }
+            ctx.lineTo(canvas.width, canvas.height);
+            ctx.fillStyle = gradient; ctx.fill(); ctx.stroke();
+
+            // Tepe Noktalarını (Peak) İşaretle ve Değerlerini Yaz
+            const drawPeak = (peak) => {
+                if (peak.p > 0) {
+                    // Noktayı çiz
+                    ctx.beginPath();
+                    ctx.arc(peak.x, peak.y, 4, 0, 2 * Math.PI);
+                    ctx.fillStyle = PRIMARY_COLOR;
+                    ctx.fill();
+
+                    // Metni yaz
+                    ctx.fillStyle = '#111827'; // Ana metin rengi
+                    ctx.font = 'bold 11px Arial';
+                    ctx.textAlign = 'center';
+
+                    // Yazı üstten taşmasın diye ufak bir kontrol
+                    let textY = peak.y - 10;
+                    if (textY < 15) textY = peak.y + 15;
+
+                    ctx.fillText(peak.f + " Hz", peak.x, textY);
+                }
+            };
+
+            drawPeak(peakLow);
+            drawPeak(peakHigh);
+        }
+
+        function runDecoding() {
+            if(!currentSignal) return;
+
+            const windowSamples = Math.floor(FS * 0.04);
+            const stepSamples = Math.floor(FS * 0.01);
+            let decodedText = "";
+            let lastChar = "";
+            let firstValidChunk = null;
+
+            for (let i = 0; i < currentSignal.length - windowSamples; i += stepSamples) {
+                let chunk = currentSignal.slice(i, i + windowSamples);
+
+                let maxVal = 0;
+                for(let v of chunk) if(Math.abs(v) > maxVal) maxVal = Math.abs(v);
+                if (maxVal < 0.05) { lastChar = ""; continue; }
+
+                if(!firstValidChunk) firstValidChunk = chunk;
+
+                let bestLow = 0, bestLowVal = 0;
+                for (let f of lowFreqs) {
+                    let power = goertzel(chunk, f);
+                    if (power > bestLowVal) { bestLowVal = power; bestLow = f; }
+                }
+
+                let bestHigh = 0, bestHighVal = 0;
+                for (let f of highFreqs) {
+                    let power = goertzel(chunk, f);
+                    if (power > bestHighVal) { bestHighVal = power; bestHigh = f; }
+                }
+
+                if (bestLowVal > 10 && bestHighVal > 10) {
+                    let foundChar = null;
+                    for (let char in freqMap) {
+                        if (freqMap[char][0] === bestLow && freqMap[char][1] === bestHigh) {
+                            foundChar = char; break;
+                        }
+                    }
+                    if (foundChar && foundChar !== lastChar) {
+                        decodedText += foundChar; lastChar = foundChar;
+                    }
+                }
+            }
+
+            const resultBox = document.getElementById('decodedText');
+            resultBox.innerText = decodedText || "-";
+
+            // Başarı Oranını Hesapla ve Rozeti Güncelle
+            calculateAccuracy(decodedText);
+
+            if(firstValidChunk) drawGoertzelBars(firstValidChunk);
+        }
+
+        function calculateAccuracy(decoded) {
+            let badge = document.getElementById('accuracyBadge');
+            let resultBox = document.getElementById('decodedText');
+
+            if(!expectedTextGlobal || !decoded) {
+                badge.innerText = "Başarı: -";
+                badge.style.color = TEXT_COLOR;
+                badge.style.borderColor = GRID_COLOR;
+                return;
+            }
+
+            // Karşılaştırma algoritması
+            let matches = 0;
+            let maxLength = Math.max(expectedTextGlobal.length, decoded.length);
+
+            for(let i=0; i<Math.min(expectedTextGlobal.length, decoded.length); i++) {
+                if(expectedTextGlobal[i] === decoded[i]) matches++;
+            }
+
+            let accuracy = (matches / maxLength) * 100;
+            let formattedAcc = accuracy.toFixed(1);
+
+            badge.innerText = `Başarı: %${formattedAcc}`;
+
+            // Renklendirme mantığı
+            if(accuracy === 100) {
+                badge.style.color = SUCCESS_COLOR;
+                badge.style.borderColor = SUCCESS_COLOR;
+                badge.style.backgroundColor = 'rgba(16, 185, 129, 0.1)';
+                resultBox.style.borderColor = SUCCESS_COLOR;
+            } else {
+                badge.style.color = WARNING_COLOR;
+                badge.style.borderColor = WARNING_COLOR;
+                badge.style.backgroundColor = 'rgba(245, 158, 11, 0.1)';
+                resultBox.style.borderColor = WARNING_COLOR;
+            }
+        }
+
+        function drawGoertzelBars(chunk) {
+            const canvas = document.getElementById('goertzelCanvas');
+            const ctx = canvas.getContext('2d');
+            canvas.width = canvas.offsetWidth; canvas.height = canvas.offsetHeight;
+            ctx.clearRect(0, 0, canvas.width, canvas.height);
+
+            ctx.strokeStyle = GRID_COLOR; ctx.lineWidth = 1;
+            for(let i=1; i<4; i++) {
+                ctx.beginPath(); ctx.moveTo(0, i * canvas.height/4); ctx.lineTo(canvas.width, i * canvas.height/4); ctx.stroke();
+            }
+
+            const allTargetFreqs = [...lowFreqs, ...highFreqs];
+            let powers = []; let maxPower = 0;
+
+            for(let f of allTargetFreqs) {
+                let p = goertzel(chunk, f);
+                powers.push({freq: f, power: p});
+                if(p > maxPower) maxPower = p;
+            }
+
+            const barWidth = (canvas.width / powers.length) * 0.55;
+            const spacing = (canvas.width / powers.length);
+
+            for(let i=0; i<powers.length; i++) {
+                let p = powers[i];
+                let x = (i * spacing) + (spacing - barWidth)/2;
+                let h = (p.power / maxPower) * canvas.height * 0.75;
+                let y = canvas.height - h - 15;
+
+                ctx.fillStyle = PRIMARY_COLOR; ctx.beginPath();
+                ctx.roundRect(x, y, barWidth, h, [4, 4, 0, 0]); ctx.fill();
+
+                ctx.fillStyle = TEXT_COLOR; ctx.font = '9px Arial'; ctx.textAlign = 'center';
+                ctx.fillText(p.freq, x + barWidth/2, canvas.height - 3);
+            }
+        }
+
+        function setupWavDownload(signal) {
+            const buffer = new ArrayBuffer(44 + signal.length * 2);
+            const view = new DataView(buffer);
+            const writeString = (view, offset, string) => { for (let i = 0; i < string.length; i++) view.setUint8(offset + i, string.charCodeAt(i)); };
+
+            writeString(view, 0, 'RIFF'); view.setUint32(4, 36 + signal.length * 2, true);
+            writeString(view, 8, 'WAVE'); writeString(view, 12, 'fmt ');
+            view.setUint32(16, 16, true); view.setUint16(20, 1, true); view.setUint16(22, 1, true);
+            view.setUint32(24, FS, true); view.setUint32(28, FS * 2, true);
+            view.setUint16(32, 2, true); view.setUint16(34, 16, true);
+            writeString(view, 36, 'data'); view.setUint32(40, signal.length * 2, true);
+
+            let offset = 44;
+            for (let i = 0; i < signal.length; i++, offset += 2) {
+                let s = Math.max(-1, Math.min(1, signal[i]));
+                view.setInt16(offset, s < 0 ? s * 0x8000 : s * 0x7FFF, true);
+            }
+
+            let blob = new Blob([view], { type: 'audio/wav' });
+            let url = URL.createObjectURL(blob);
+
+            let link = document.getElementById('downloadLink'); link.href = url;
+            link.download = "DTMF_Dashboard_Cikti.wav"; link.classList.add('active');
+            document.getElementById('audioPlayer').src = url;
+        }
+
+        window.addEventListener('resize', () => {
+            if(currentSignal) {
+                drawTimeGraph(currentSignal);
+                drawFreqGraph(currentSignal.slice(0, Math.floor(FS * DURATION)));
+                runDecoding();
+            }
+        });
+    </script>
+</body>
+</html>
